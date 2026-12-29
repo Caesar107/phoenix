@@ -185,12 +185,26 @@ def validate_training_config(cfg: DictConfig | dict[str, Any]) -> None:
         cached_visuals = bool(_select(cfg, "joint96_posttrain.cached_visuals", False))
         robotwin_prompt_posttrain = bool(_select(cfg, "joint96_posttrain.robotwin_softprompt.enabled", False))
         robodojo_real_posttrain = bool(_select(cfg, "joint96_posttrain.robodojo_real_softprompt.enabled", False))
+        meituan_prompt_posttrain = bool(_select(cfg, "joint96_posttrain.meituan_softprompt.enabled", False))
+        tea_prompt_posttrain = bool(_select(cfg, "joint96_posttrain.tea_bimanual_softprompt.enabled", False))
         if robodojo_real_posttrain:
             if not posttrain or cached_visuals:
                 raise ValueError("RoboDojo real Joint96 requires explicit online weights-only posttraining")
             from wam.training.robodojo_real_softprompt import validate_robodojo_real_prompt
             validate_robodojo_real_prompt(cfg)
             expected_reader = "wam.datasets.robodojo_real_joint96.RoboDojoRealJoint96Dataset"
+        if meituan_prompt_posttrain:
+            if not posttrain or cached_visuals:
+                raise ValueError("Meituan Joint96 requires explicit online weights-only posttraining")
+            from wam.training.meituan_softprompt import validate_meituan_prompt
+            validate_meituan_prompt(cfg)
+            expected_reader = "wam.datasets.meituan_joint96.MeituanJoint96Dataset"
+        if tea_prompt_posttrain:
+            if not posttrain or cached_visuals:
+                raise ValueError("Tea bimanual Joint96 requires explicit online weights-only posttraining")
+            from wam.training.tea_bimanual_softprompt import validate_tea_bimanual_prompt
+            validate_tea_bimanual_prompt(cfg)
+            expected_reader = "wam.datasets.tea_bimanual_joint96.TeaBimanualJoint96Dataset"
         if robotwin_prompt_posttrain:
             if not posttrain or cached_visuals or not _select(cfg, "joint96_posttrain.online_robotwin", False):
                 raise ValueError("Robot37 RoboTwin prompt recipe must use explicit online posttraining")
@@ -247,7 +261,7 @@ def validate_training_config(cfg: DictConfig | dict[str, Any]) -> None:
                 if int(_select(cfg, path, 0)) != expected:
                     raise ValueError(f"Joint96 posttraining requires {path}={expected}")
             if int(_select(cfg, "eval_every", 0)) > 0:
-                if not (robotwin_prompt_posttrain or robodojo_real_posttrain) and float(_select(cfg, "data.train.val_set_proportion", 0)) <= 0:
+                if not (robotwin_prompt_posttrain or robodojo_real_posttrain or meituan_prompt_posttrain or tea_prompt_posttrain) and float(_select(cfg, "data.train.val_set_proportion", 0)) <= 0:
                     raise ValueError("Joint96 held-out eval requires a positive episode holdout fraction")
     elif (anchor_frames, recent_frames, data_anchor_frames) != (1, 1, 1):
         raise ValueError(

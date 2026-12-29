@@ -1,0 +1,56 @@
+# @package _global_
+defaults:
+  - joint96_posttrain_base
+  - override /data: tea_bimanual_joint96
+  - _self_
+
+joint96_posttrain:
+  online_tea_bimanual: true
+  cached_visuals: false
+  action_video_attention: current_and_noisy_future_v1
+  tea_bimanual_softprompt:
+    enabled: true
+    embodiment_id: 11
+local_robot_softprompt:
+  enabled: true
+  registry_path: ${oc.env:EMBODIMENT_REGISTRY,configs/embodiment_registry/local_robot37_arm18_capacity28_v1.json}
+  init_checkpoint: null
+  expected_init_step: null
+model:
+  mot_checkpoint_mixed_attn: true
+  mot_compile_gradient_checkpointing: false
+  mot_compile_mode: "off"
+  video_dit_config:
+    use_gradient_checkpointing: true
+  action_dit_config:
+    use_gradient_checkpointing: true
+    num_embodiments: 28
+    soft_prompt_tokens: 8
+    embodiment_registry_path: ${local_robot_softprompt.registry_path}
+  joint_visual_codec:
+    expected_csvae_step: null
+  loss:
+    lambda_video: 1.0
+    lambda_action: 1.0
+batch_size: 1
+gradient_accumulation_steps: 1
+num_workers: 2
+prefetch_factor: 2
+pin_memory: true
+num_epochs: 100
+max_steps: 5000
+learning_rate: 5.0e-5
+min_learning_rate: 5.0e-7
+warmup_steps: 100
+seed: 42
+log_every: 10
+save_every: 500
+eval_every: 0
+max_weight_checkpoints: 2
+save_training_state: true
+save_on_train_end: true
+wandb:
+  enabled: false
+  project: phoenix-mwa
+  mode: disabled
+  name: ${oc.env:RUN_ID,tea_bimanual_joint96}

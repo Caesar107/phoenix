@@ -114,8 +114,13 @@ def run_training(
     configure_compiler_cache(cfg)
     misc.register_work_dir(cfg.output_dir)
     config_payload = OmegaConf.to_container(cfg, resolve=True)
-    with open(Path(cfg.output_dir) / "config.yaml", "w") as f:
-        OmegaConf.save(config_payload, f)
+    # Process group is not up yet, so RANK is the only rank signal. ossfs
+    # returns EINVAL if several ranks write the same object, and also on
+    # chunked copies, so rank 0 writes the whole file in one shot.
+    if int(os.environ.get("RANK", "0")) == 0:
+        text = OmegaConf.to_yaml(config_payload)
+        dest = Path(cfg.output_dir) / "config.yaml"
+        dest.write_bytes(text.encode("utf-8"))
 
     mixed_precision = _normalize_mixed_precision(cfg.mixed_precision)
     accelerator = Accelerator(

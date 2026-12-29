@@ -31,6 +31,18 @@ def validate_scope(cfg):
         raise ValueError('This release accepts fresh weights-only initialization; full-state resume is not certified')
     robocasa = select('joint96_posttrain.robocasa.enabled', False)
     robotwin = select('joint96_posttrain.robotwin_softprompt.enabled', False)
+    meituan = select('joint96_posttrain.meituan_softprompt.enabled', False)
+    tea = select('joint96_posttrain.tea_bimanual_softprompt.enabled', False)
+    if meituan:
+        from wam.training.meituan_softprompt import validate_meituan_prompt
+        validate_meituan_prompt(cfg)
+        if robocasa or robotwin or tea or select('joint96_posttrain.cached_visuals'):
+            raise ValueError('Meituan requires explicit online RGB posttraining')
+    if tea:
+        from wam.training.tea_bimanual_softprompt import validate_tea_bimanual_prompt
+        validate_tea_bimanual_prompt(cfg)
+        if robocasa or robotwin or meituan or select('joint96_posttrain.cached_visuals'):
+            raise ValueError('Tea bimanual requires explicit online RGB posttraining')
     if robotwin:
         from wam.training.robotwin_robot37_softprompt import validate_robotwin_prompt
         validate_robotwin_prompt(cfg)
@@ -42,14 +54,16 @@ def validate_scope(cfg):
         validate_robocasa_config(cfg)
         if select('joint96_posttrain.robocasa.frame_contract') != CONTRACT['version']:
             raise ValueError('Only RoboCasa Delta80 slot18 is supported')
-    domain = 'robotwin' if robotwin else ('robocasa' if robocasa else 'libero')
-    reader = ('wam.datasets.robotwin_joint96_robot37.RobotwinJoint96OnlineDataset' if robotwin
+    domain = ('tea_bimanual' if tea else 'meituan' if meituan else ('robotwin' if robotwin else ('robocasa' if robocasa else 'libero')))
+    reader = ('wam.datasets.tea_bimanual_joint96.TeaBimanualJoint96Dataset' if tea
+              else 'wam.datasets.meituan_joint96.MeituanJoint96Dataset' if meituan
+              else 'wam.datasets.robotwin_joint96_robot37.RobotwinJoint96OnlineDataset' if robotwin
               else 'wam.datasets.robocasa_posttrain.RoboCasaPosttrainDataset' if robocasa
               else 'wam.datasets.libero_joint96_cache.LiberoJoint96CachedDataset')
     for split in ('train', 'val'):
         if select(f'data.{split}.domain') != domain or select(f'data.{split}._target_') != reader:
             raise ValueError('Use the explicit benchmark reader and domain')
-    if (not robotwin and not select('joint96_posttrain.cached_visuals')) or select('video_latent_cache', 'off') != 'off':
+    if (not robotwin and not meituan and not tea and not select('joint96_posttrain.cached_visuals')) or select('video_latent_cache', 'off') != 'off':
         raise ValueError('Native visual cache generation is not part of this release')
     if select('model.joint_visual_codec.source_root') != 'bundled://dino-csvae-v2':
         raise ValueError('External encoder source roots are not allowed')

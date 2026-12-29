@@ -1,0 +1,18 @@
+# @package _global_
+# Training-RTC post-training on the merged meituan data (prometheus-branch recipe: prefix 0..10 of the H32 chunk is
+# given clean with timestep 0, only the suffix is supervised). Same everything else as meituan_joint96.
+defaults:
+  - meituan_joint96
+  - _self_
+
+model:
+  action_dit_config:
+    training_time_rtc:
+      enabled: true
+      max_delay_steps: 10
+
+max_steps: 20000
+save_every: 5000
+max_weight_checkpoints: 4
+log_every: 10
+num_workers: 16

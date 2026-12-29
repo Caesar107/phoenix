@@ -1,0 +1,24 @@
+# @package data
+video_size: [256, 256]
+processor:
+  num_output_cameras: 3
+sampling:
+  num_frames: 33
+  action_size: 32
+  action_video_freq_ratio: 4
+  memory_video_anchor_size: 0
+  memory_recent_frame_offset: 0
+train:
+  _target_: wam.datasets.tea_bimanual_joint96.TeaBimanualJoint96Dataset
+  root: ${oc.env:TEA_DATA_ROOT}
+  text_cache_dir: ${oc.env:TEA_TEXT_CACHE}
+  is_training_set: true
+  embodiment_id: 11
+  domain: tea_bimanual
+val:
+  _target_: wam.datasets.tea_bimanual_joint96.TeaBimanualJoint96Dataset
+  root: ${oc.env:TEA_DATA_ROOT}
+  text_cache_dir: ${oc.env:TEA_TEXT_CACHE}
+  is_training_set: false
+  embodiment_id: 11
+  domain: tea_bimanual

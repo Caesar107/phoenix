@@ -16,15 +16,23 @@ def validate_soft_prompt_config(cfg):
     robotwin_posttrain = select("joint96_posttrain.robotwin_softprompt.enabled", False)
     robodojo_real_posttrain = select("joint96_posttrain.robodojo_real_softprompt.enabled", False)
     robocasa_posttrain = select("joint96_posttrain.robocasa.enabled", False)
-    if sum(bool(x) for x in (libero_posttrain, robotwin_posttrain, robodojo_real_posttrain, robocasa_posttrain)) > 1:
+    meituan_posttrain = select("joint96_posttrain.meituan_softprompt.enabled", False)
+    tea_posttrain = select("joint96_posttrain.tea_bimanual_softprompt.enabled", False)
+    if sum(bool(x) for x in (libero_posttrain, robotwin_posttrain, robodojo_real_posttrain, robocasa_posttrain, meituan_posttrain, tea_posttrain)) > 1:
         raise ValueError("Choose exactly one posttraining prompt domain")
-    posttrain = libero_posttrain or robotwin_posttrain or robodojo_real_posttrain or robocasa_posttrain
+    posttrain = libero_posttrain or robotwin_posttrain or robodojo_real_posttrain or robocasa_posttrain or meituan_posttrain or tea_posttrain
     if robocasa_posttrain:
         from wam.training.robocasa_posttrain import validate_robocasa_config
         validate_robocasa_config(cfg)
     if robodojo_real_posttrain:
         from wam.training.robodojo_real_softprompt import validate_robodojo_real_prompt
         validate_robodojo_real_prompt(cfg)
+    if meituan_posttrain:
+        from wam.training.meituan_softprompt import validate_meituan_prompt
+        validate_meituan_prompt(cfg)
+    if tea_posttrain:
+        from wam.training.tea_bimanual_softprompt import validate_tea_bimanual_prompt
+        validate_tea_bimanual_prompt(cfg)
     if libero_posttrain:
         from wam.training.libero_robot37_softprompt import validate_libero_prompt
         validate_libero_prompt(cfg)
@@ -71,6 +79,12 @@ def wrap_soft_prompt_datasets(model, train_dataset, val_dataset, cfg):
     if cfg.get("joint96_posttrain", {}).get("robodojo_real_softprompt", {}).get("enabled", False):
         from wam.training.robodojo_real_softprompt import wrap_robodojo_real_prompt
         return wrap_robodojo_real_prompt(model, train_dataset, val_dataset, cfg, registry)
+    if cfg.get("joint96_posttrain", {}).get("meituan_softprompt", {}).get("enabled", False):
+        from wam.training.meituan_softprompt import wrap_meituan_prompt
+        return wrap_meituan_prompt(model, train_dataset, val_dataset, cfg, registry)
+    if cfg.get("joint96_posttrain", {}).get("tea_bimanual_softprompt", {}).get("enabled", False):
+        from wam.training.tea_bimanual_softprompt import wrap_tea_bimanual_prompt
+        return wrap_tea_bimanual_prompt(model, train_dataset, val_dataset, cfg, registry)
     if cfg.get("joint96_posttrain", {}).get("libero_softprompt", {}).get("enabled", False):
         from wam.training.libero_robot37_softprompt import wrap_libero_prompt
         return wrap_libero_prompt(model, train_dataset, val_dataset, cfg, registry)

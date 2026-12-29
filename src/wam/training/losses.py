@@ -493,6 +493,53 @@ def _sample_training_time_rtc_delays(
     )
 
 
+def prepare_training_rtc(
+    action,
+    noisy_action,
+    timestep,
+    valid,
+    *,
+    max_prefix=10,
+    prefix_lengths=None,
+    no_prefix_probability=0.0,
+):
+    """Training RTC prefix preparation, vendored from the Phoenix-MWA `prometheus` branch (phoenix/training.py).
+
+    A prefix of L ~ Uniform{0..min(max_prefix, valid_len-1)} steps is replaced by the CLEAN action and gets
+    timestep 0; the loss only covers the remaining suffix. Returns
+    (conditioned_actions, per-token timesteps [B,H], loss-valid mask, prefix lengths).
+    """
+    if action.ndim != 3 or noisy_action.shape != action.shape or valid.shape != action.shape:
+        raise ValueError("RTC requires matching [B,H,D] tensors")
+    if action.shape[1] != 32:
+        raise ValueError("Phoenix Training RTC requires H32")
+    if timestep.shape != (action.shape[0],) or valid.dtype != torch.bool:
+        raise ValueError("RTC requires timestep[B] and bool validity")
+    if type(max_prefix) is not int or not 0 <= max_prefix < action.shape[1]:
+        raise ValueError("Invalid maximum RTC prefix")
+    if not 0 <= float(no_prefix_probability) <= 1:
+        raise ValueError("RTC no_prefix_probability must be in [0,1]")
+    lengths = valid.any(-1).long().cumprod(1).sum(1)
+    if bool((lengths == 0).any()):
+        raise ValueError("RTC requires a contiguous valid first action")
+    maximum = (lengths - 1).clamp(max=max_prefix)
+    if prefix_lengths is None:
+        prefix_lengths = (torch.rand(maximum.shape, device=action.device) * (maximum + 1)).long()
+        if no_prefix_probability:
+            force_zero = torch.rand(maximum.shape, device=action.device) < no_prefix_probability
+            prefix_lengths = prefix_lengths.masked_fill(force_zero, 0)
+    elif (
+        prefix_lengths.dtype != torch.long
+        or prefix_lengths.shape != maximum.shape
+        or bool(((prefix_lengths < 0) | (prefix_lengths > maximum)).any())
+    ):
+        raise ValueError("Invalid explicit RTC prefix lengths")
+    prefix = torch.arange(action.shape[1], device=action.device)[None] < prefix_lengths[:, None]
+    conditioned = torch.where(prefix[..., None] & valid, action, noisy_action).masked_fill(~valid, 0)
+    times = timestep[:, None].expand(action.shape[:2]).clone().masked_fill(prefix, 0)
+    return conditioned, times, valid & ~prefix[..., None], prefix_lengths
+
+
 def _joint96_masked_mse(
     prediction: torch.Tensor,
     target: torch.Tensor,
@@ -549,8 +596,9 @@ def _joint96_training_loss(model, sample, *, tiled: bool):
         raise ValueError(
             "joint96 requires lambda_video=lambda_action=1 (0.5 VAE + 0.5 CSVAE + action)."
         )
-    if bool(getattr(model.action_expert, "training_time_rtc_enabled", False)):
-        raise ValueError("joint96 does not enable training-time RTC prefixes.")
+    # Training RTC (prometheus branch): a random prefix of the action chunk is given clean with timestep 0 and only
+    # the suffix is supervised. Enabled by model.action_dit_config.training_time_rtc.enabled.
+    rtc_enabled = bool(getattr(model.action_expert, "training_time_rtc_enabled", False))
     if bool(getattr(model.video_expert, "action_conditioned", False)):
         raise ValueError(
             "joint96 requires the Joint video expert, not GT-action context conditioning."
@@ -631,6 +679,21 @@ def _joint96_training_loss(model, sample, *, tiled: bool):
     )
     target_action = target_action.masked_fill(~action_valid, 0.0)
 
+    action_loss_valid = action_valid
+    action_model_timestep = timestep_action
+    rtc_lengths = None
+    if rtc_enabled:
+        noisy_action, action_model_timestep, action_loss_valid, rtc_lengths = prepare_training_rtc(
+            action,
+            noisy_action,
+            timestep_action,
+            action_valid,
+            max_prefix=int(model.action_expert.training_time_rtc_max_delay_steps),
+            no_prefix_probability=float(
+                getattr(model.action_expert, "training_time_rtc_no_prefix_probability", 0.0)
+            ),
+        )
+
     video_pre = model.video_expert.pre_dit(
         x=noisy_video,
         timestep=timestep_video[:, None].expand(-1, frames - 1),
@@ -643,7 +706,7 @@ def _joint96_training_loss(model, sample, *, tiled: bool):
     )
     action_pre = model.action_expert.pre_dit(
         action_tokens=noisy_action,
-        timestep=timestep_action,
+        timestep=action_model_timestep,
         context=inputs["context"],
         context_mask=inputs["context_mask"],
         **action_prompt_kwargs(model.action_expert, sample),
@@ -717,12 +780,12 @@ def _joint96_training_loss(model, sample, *, tiled: bool):
     loss_action, mse_action = _joint96_masked_mse(
         pred_action,
         target_action,
-        action_valid,
+        action_loss_valid,
         model.train_action_scheduler.training_weight(timestep_action),
         name="action",
     )
     loss_video = 0.5 * (loss_vae + loss_csvae)
-    return loss_video + loss_action, {
+    metrics = {
         "loss_video": loss_video.detach(),
         "loss_action": loss_action.detach(),
         "loss_vae": 0.5 * loss_vae.detach(),
@@ -734,6 +797,13 @@ def _joint96_training_loss(model, sample, *, tiled: bool):
         "mse_csvae": mse_csvae,
         "mse_action": mse_action,
     }
+    if rtc_lengths is not None:
+        metrics.update(
+            rtc_prefix_mean=rtc_lengths.float().mean(),
+            rtc_zero_fraction=(rtc_lengths == 0).float().mean(),
+            rtc_valid_suffix_cells=action_loss_valid.sum().detach().float(),
+        )
+    return loss_video + loss_action, metrics
 
 
 def frame_training_loss(

@@ -183,7 +183,12 @@ class WAMTrainer:
                 f"Unsupported mixed_precision: {cfg.mixed_precision}. "
                 "Expected one of: ['no', 'fp16', 'bf16']."
             )
-        self.wandb_enabled = bool(cfg.wandb.enabled)
+        # LOGGER=swanlab switches the run logger to SwanLab (China-reachable).
+        # Default remains wandb so other tasks keep their existing logger.
+        self.logger_backend = str(os.environ.get("LOGGER", "wandb")).strip().lower()
+        if self.logger_backend not in {"wandb", "swanlab"}:
+            raise ValueError(f"Unsupported LOGGER={self.logger_backend!r}. Expected wandb or swanlab.")
+        self.wandb_enabled = bool(cfg.wandb.enabled) or self.logger_backend == "swanlab"
 
         self.accelerator = accelerator or Accelerator(
             gradient_accumulation_steps=self.gradient_accumulation_steps,
@@ -509,8 +514,50 @@ class WAMTrainer:
         with (output / f"rank_{self.accelerator.process_index:05d}.jsonl").open("a") as stream:
             stream.write(json.dumps(record, sort_keys=True, allow_nan=False) + "\n")
 
+    def _scalar_log_payload(self, payload: dict) -> dict:
+        out = {}
+        for key, value in payload.items():
+            if hasattr(value, "detach"):
+                value = value.detach()
+            if hasattr(value, "item") and getattr(value, "ndim", 0) == 0:
+                try:
+                    value = value.item()
+                except Exception:
+                    pass
+            if isinstance(value, (bool, int, float, str)):
+                out[key] = value
+                continue
+            try:
+                out[key] = float(value)
+            except (TypeError, ValueError):
+                continue
+        return out
+
     def _init_wandb(self):
         if not self.wandb_enabled or not self.accelerator.is_main_process:
+            return
+        if self.logger_backend == "swanlab":
+            try:
+                import swanlab
+            except ImportError as e:
+                raise ImportError("LOGGER=swanlab but swanlab is not installed.") from e
+            api_key = os.environ.get("SWANLAB_API_KEY")
+            if api_key:
+                swanlab.login(api_key=api_key, save=False)
+            # Do not export SWANLAB_PROJECT / SWANLAB_MODE: swanlab Settings
+            # parses SWANLAB_* env vars and those names collide.
+            logdir = os.environ.get("TRAIN_LOGGER_LOGDIR", "/mnt/workspace/zml/tmp/swanlab")
+            Path(logdir).mkdir(parents=True, exist_ok=True)
+            project = os.environ.get("TRAIN_LOGGER_PROJECT") or str(self.cfg.wandb.project or "phoenix-mwa")
+            name = str(self.cfg.wandb.name or os.environ.get("RUN_ID") or "train")
+            mode = os.environ.get("TRAIN_LOGGER_MODE", "cloud")
+            self.wandb_run = swanlab.init(
+                project=project,
+                experiment_name=name,
+                logdir=logdir,
+                mode=mode,
+            )
+            logger.info("Initialized swanlab run: project=%s name=%s logdir=%s", project, name, logdir)
             return
         try:
             import wandb
@@ -537,10 +584,21 @@ class WAMTrainer:
     def _wandb_log(self, payload: dict):
         if self.wandb_run is None:
             return
+        if self.logger_backend == "swanlab":
+            import swanlab
+
+            swanlab.log(self._scalar_log_payload(payload), step=self.global_step)
+            return
         self.wandb_run.log(payload, step=self.global_step)
 
     def _finish_wandb(self):
         if self.wandb_run is None:
+            return
+        if self.logger_backend == "swanlab":
+            import swanlab
+
+            swanlab.finish()
+            self.wandb_run = None
             return
         self.wandb_run.finish()
         self.wandb_run = None
