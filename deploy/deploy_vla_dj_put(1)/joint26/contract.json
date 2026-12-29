@@ -1,0 +1,76 @@
+{
+  "protocol": "phoenix_tea_bimanual_joint96",
+  "state_dim": 16,
+  "action_dim": 16,
+  "action_horizon": 32,
+  "action_fps": 30,
+  "playback_speed": 0.5,
+  "sample_steps": 5,
+  "rtc": {
+    "execution_horizon": 16,
+    "inference_delay": 8,
+    "max_prefix_steps": 10
+  },
+  "joint_names": [
+    "l_joint_1",
+    "l_joint_2",
+    "l_joint_3",
+    "l_joint_4",
+    "l_joint_5",
+    "l_joint_6",
+    "l_joint_7",
+    "left_hand_closure",
+    "r_joint_1",
+    "r_joint_2",
+    "r_joint_3",
+    "r_joint_4",
+    "r_joint_5",
+    "r_joint_6",
+    "r_joint_7",
+    "right_hand_closure"
+  ],
+  "groups": {
+    "left_arm": [
+      0,
+      7
+    ],
+    "left_hand": [
+      7,
+      8
+    ],
+    "right_arm": [
+      8,
+      15
+    ],
+    "right_hand": [
+      15,
+      16
+    ]
+  },
+  "action_representation": "absolute arm joints (rad) + continuous hand closure 0=open 1=closed",
+  "hand_units": "closure float in [0,1]; station maps to O6 ready/close poses",
+  "prompt": "prepare tea and a snack",
+  "prompts": [
+    "prepare tea and a snack"
+  ],
+  "image_shape": [
+    256,
+    256,
+    3
+  ],
+  "image_dtype": "uint8",
+  "image_color": "RGB",
+  "rotate180": false,
+  "client_resize": "none",
+  "image_keys": {
+    "waist": "observation/image",
+    "left": "observation/wrist_image_left",
+    "right": "observation/wrist_image_right"
+  },
+  "camera_topics": {
+    "waist": "/clawbot_cam_waist/color/image_raw",
+    "left": "/clawbot_cam_left/color/image_raw",
+    "right": "/clawbot_cam_right/color/image_raw"
+  },
+  "prompt_legacy": "prepare tea and a snack"
+}

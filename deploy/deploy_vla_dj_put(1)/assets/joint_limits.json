@@ -1,0 +1,120 @@
+{
+  "source": "rokae-new-cache-16d-v1 (comparison16 训练数据, 114 ep / 99030 obs)",
+  "units": "rad",
+  "rule": "hard clip to [min-1deg, max+1deg] over all training labels",
+  "max_chunk_deg_default": 25.7,
+  "joints": {
+    "l_joint_1": {
+      "lower": 0.5135042870927886,
+      "upper": 2.252680400521652,
+      "train_min_deg": 30.42,
+      "train_max_deg": 128.07,
+      "p0_1_deg": 37.03,
+      "p99_9_deg": 120.95
+    },
+    "l_joint_2": {
+      "lower": 0.5851184929300384,
+      "upper": 1.7318134104322358,
+      "train_min_deg": 34.52,
+      "train_max_deg": 98.23,
+      "p0_1_deg": 42.28,
+      "p99_9_deg": 92.8
+    },
+    "l_joint_3": {
+      "lower": -1.9044841324399873,
+      "upper": -0.5001564825464324,
+      "train_min_deg": -108.12,
+      "train_max_deg": -29.66,
+      "p0_1_deg": -105.19,
+      "p99_9_deg": -38.42
+    },
+    "l_joint_4": {
+      "lower": 0.15389523455391688,
+      "upper": 2.315305093438522,
+      "train_min_deg": 9.82,
+      "train_max_deg": 131.66,
+      "p0_1_deg": 17.02,
+      "p99_9_deg": 126.42
+    },
+    "l_joint_5": {
+      "lower": -0.5500697886060639,
+      "upper": 1.0722344910215302,
+      "train_min_deg": -30.52,
+      "train_max_deg": 60.43,
+      "p0_1_deg": -25.43,
+      "p99_9_deg": 54.12
+    },
+    "l_joint_6": {
+      "lower": -0.6307804977010651,
+      "upper": 0.6958666240285798,
+      "train_min_deg": -35.14,
+      "train_max_deg": 38.87,
+      "p0_1_deg": -28.65,
+      "p99_9_deg": 35.77
+    },
+    "l_joint_7": {
+      "lower": -0.7177843247960969,
+      "upper": 0.573728839070694,
+      "train_min_deg": -40.13,
+      "train_max_deg": 31.87,
+      "p0_1_deg": -39.75,
+      "p99_9_deg": 22.69
+    },
+    "r_joint_1": {
+      "lower": -2.013382056863205,
+      "upper": -0.319052150337799,
+      "train_min_deg": -114.36,
+      "train_max_deg": -19.28,
+      "p0_1_deg": -111.02,
+      "p99_9_deg": -30.04
+    },
+    "r_joint_2": {
+      "lower": 0.2557378912855224,
+      "upper": 1.9130734001707002,
+      "train_min_deg": 15.65,
+      "train_max_deg": 108.61,
+      "p0_1_deg": 20.77,
+      "p99_9_deg": 104.75
+    },
+    "r_joint_3": {
+      "lower": -0.14165780893077093,
+      "upper": 1.763479212434189,
+      "train_min_deg": -7.12,
+      "train_max_deg": 100.04,
+      "p0_1_deg": 2.45,
+      "p99_9_deg": 94.41
+    },
+    "r_joint_4": {
+      "lower": 0.1075268665839271,
+      "upper": 2.3646672760557097,
+      "train_min_deg": 7.16,
+      "train_max_deg": 134.49,
+      "p0_1_deg": 16.92,
+      "p99_9_deg": 131.77
+    },
+    "r_joint_5": {
+      "lower": -3.018272737176315,
+      "upper": 0.7247300540517732,
+      "train_min_deg": -171.93,
+      "train_max_deg": 40.52,
+      "p0_1_deg": -170.98,
+      "p99_9_deg": 26.22
+    },
+    "r_joint_6": {
+      "lower": -0.7447391544889375,
+      "upper": 0.6820351277898713,
+      "train_min_deg": -41.67,
+      "train_max_deg": 38.08,
+      "p0_1_deg": -41.53,
+      "p99_9_deg": 32.31
+    },
+    "r_joint_7": {
+      "lower": -0.7447378431867524,
+      "upper": 0.7129493748258515,
+      "train_min_deg": -41.67,
+      "train_max_deg": 39.85,
+      "p0_1_deg": -40.11,
+      "p99_9_deg": 37.66
+    }
+  }
+}

@@ -1,0 +1,6 @@
+numpy>=1.24
+Pillow>=9.2
+# The deployed zml_perception environment uses 17.4 and the current client is
+# verified against it.  Keep the manifest aligned with the actual runtime.
+websockets>=14,<18
+msgpack>=1,<2

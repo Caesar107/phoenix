@@ -42,3 +42,21 @@ wandb/
 *.key
 /validation_runs/
 /evaluation_runtime/
+
+# Local scratch / openloop media (videos, frames, run dumps)
+/tmp/
+
+# Deploy runtime junk (keep source; drop logs, captures, backups, SDK binaries)
+deploy/**/_logs/
+deploy/**/_rokae_log_/
+deploy/**/logs/
+deploy/**/artifacts/
+deploy/**/.codex-backup*/
+deploy/**/vendor/**/*.so
+deploy/**/vendor/**/*.so.*
+
+# Editor / OS / backup junk
+._*
+*.bak
+*.bak.*
+*.bak_*

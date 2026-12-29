@@ -1,0 +1,15 @@
+{
+  "ros_domain_id": 0,
+  "joint_state_topic": "/joint_states",
+  "teleop_params_path": "~/wyf/luban_framework/src/teleop/linkerbot_evo_wbc_teleop/config/teleop_params.yaml",
+  "camera_topics": {
+    "waist": "/clawbot_cam_waist/color/image_raw",
+    "left": "/clawbot_cam_left/color/image_raw",
+    "right": "/clawbot_cam_right/color/image_raw"
+  },
+  "max_observation_age_ms": 250,
+  "state_max_age_ms": 50,
+  "camera_max_skew_ms": 40,
+  "execution_enabled": true,
+  "execution_note": "Local run.py --go uses Rokae MoveAbsJ + O6 SDK (URDF rad via linkerhand_hardware invert). Does not publish /policy_cmd or recorded teleop topics."
+}
